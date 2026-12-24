@@ -39,14 +39,19 @@ label{display:block;margin-top:10px}input{width:100%;margin-top:4px;padding:11px
 </div>
 <details id="setup"><summary>Connection</summary>
 <label>Lisa's address<input id="addr" placeholder="wss://your-device.ts.net/phone" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<label>Access code<input id="code" type="password" autocomplete="off"></label></details>
+<label>Passcode<input id="code" type="password" autocomplete="off"></label></details>
 </main><script>
 const $=id=>document.getElementById(id);
-// The setup link carries the address and code after "#", which browsers never send to the web server.
-const h=new URLSearchParams(location.hash.slice(1));
-if(h.get("a")){localStorage.lisaAddr=h.get("a");localStorage.lisaCode=h.get("c")||"";history.replaceState(null,"",location.pathname)}
-$("addr").value=localStorage.lisaAddr||"";$("code").value=localStorage.lisaCode||"";
-$("addr").onchange=()=>localStorage.lisaAddr=$("addr").value.trim();$("code").onchange=()=>localStorage.lisaCode=$("code").value.trim();
+// Links may carry ?url=...&passcode=... or #url=...&passcode=... Prefer "#": browsers never send that part to the web server.
+const tidy=a=>{a=a.trim().replace(/^https:/i,"wss:").replace(/^http:/i,"ws:");if(a&&!/^wss?:/i.test(a))a="wss://"+a;return a.replace(/^(wss?:\/\/[^\/]+)\/?$/i,"$1/phone")};
+function setup(){const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),get=(...n)=>{for(const p of[h,q])for(const k of n)if(p.get(k))return p.get(k).trim()};
+ const url=get("url","a"),pass=get("passcode","code","c");
+ if(url){const a=tidy(url);if(a!==localStorage.lisaAddr)localStorage.lisaCode="";localStorage.lisaAddr=a}   // never hand a saved passcode to a different address
+ if(pass)localStorage.lisaCode=pass;
+ if(url||pass)history.replaceState(null,"",location.pathname);
+ $("addr").value=localStorage.lisaAddr||"";$("code").value=localStorage.lisaCode||""}
+setup();addEventListener("hashchange",setup);
+$("addr").onchange=()=>localStorage.lisaAddr=$("addr").value=tidy($("addr").value);$("code").onchange=()=>localStorage.lisaCode=$("code").value.trim();
 if(!$("addr").value)$("setup").open=true;
 const enc=s=>{let g=s<0?128:0;s=Math.min(32635,Math.abs(s))+132;let e=7;for(let m=0x4000;e>0&&!(s&m);m>>=1)e--;return~(g|e<<4|s>>e+3&15)&255};
 const DEC=Float32Array.from({length:256},(_,i)=>{i=~i&255;const e=i>>4&7,v=((i&15)<<3)+132<<e;return(i&128?132-v:v-132)/32768});
@@ -92,7 +97,7 @@ async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim()
  const mine=ws;setTimeout(()=>{if(phase==="dialing"&&ws===mine)hang("Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks.")},15000);
  ws.onopen=()=>{put({event:"connected",protocol:"Call",version:"1.0.0"});put({event:"start",sequenceNumber:"1",streamSid:sid,start:{streamSid:sid,callSid:sid,tracks:["inbound"],customParameters:{code,ui:"1"},mediaFormat:{encoding:"audio/x-mulaw",sampleRate:8000,channels:1}}})};
  ws.onmessage=m=>on(JSON.parse(m.data));
- ws.onclose=e=>hang(({4401:"Access code not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks."))}
+ ws.onclose=e=>hang(({4401:"Passcode not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks."))}
 function hang(why="Call ended"){if(phase==="idle"&&!ctx&&!ws)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
  stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release();lock=null;talking=false;face("");$("status").textContent=why;
  $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=true;if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
