@@ -1,46 +1,62 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src wss: ws://localhost:*; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#14231f"><title>Call Lisa</title>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#0d2a2b"><title>Call Lisa</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%232f9e62'/></svg>">
 <style>
-:root{color-scheme:dark;--bg:#14231f;--fg:#f1f5ef;--dim:#a5b8ae;--card:#1f332d;--line:#34504680;--go:#2f9e62;--end:#d8483e;--warm:#e6a45c}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
-main{height:100dvh;max-width:430px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-header{text-align:center}h1{font-size:34px;font-weight:500;margin:0;letter-spacing:-.01em}
-#status{font-size:17px;color:var(--dim);margin:4px 0 0;font-variant-numeric:tabular-nums;min-height:25px}
-#face{width:112px;height:112px;margin:26px auto 0;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:44px;font-weight:500;box-shadow:0 0 0 0 var(--go);transition:box-shadow .25s}
-.live #face{width:64px;height:64px;font-size:26px;margin-top:14px}
-#face.hearing{box-shadow:0 0 0 5px var(--go)}#face.thinking{box-shadow:0 0 0 5px var(--dim)}#face.speaking{box-shadow:0 0 0 5px var(--warm)}
-#hint{text-align:center;color:var(--dim);margin:26px auto 0;max-width:30ch}
-#log{flex:1;overflow-y:auto;margin:18px 0;display:flex;flex-direction:column;gap:10px;min-height:0}
-#log>:first-child{margin-top:auto}
-.say{padding:10px 14px;border-radius:16px;background:var(--card);align-self:flex-start;max-width:92%}
-.tool{border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}.tool b{font-weight:600;color:var(--warm)}.tool.ok b{color:#6fd39b}.tool.bad b{color:#ff9d94}
-.tool code{display:block;font:13px/1.45 ui-monospace,monospace;color:var(--dim);overflow-wrap:anywhere;margin:3px 0}
-.keys{display:flex;justify-content:center;gap:56px;margin-top:auto}.live .keys{margin-top:0}
-.key{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--fg);font:inherit;font-size:14px;cursor:pointer;padding:0}
-.key i{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--card)}.key svg{width:30px;height:30px;fill:currentColor}
-#call i{background:var(--go)}#end i{background:var(--end)}#end svg{transform:rotate(135deg)}#mute[aria-pressed=true] i{background:var(--fg);color:var(--bg)}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
-details{margin-top:24px;color:var(--dim);font-size:15px}summary{cursor:pointer;text-align:center;padding:8px}
-label{display:block;margin-top:10px}input{width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body><main id="app">
-<header><h1>Lisa</h1><p id="status" role="status">Maple Lane Dental</p></header>
+:root{color-scheme:dark;--fg:#fff;--dim:#ffffffb8;--go:#30d158;--end:#ff3b30;--warm:#ffb257;--rim:inset 0 1px 0 #ffffff59,inset 0 -1px 0 #ffffff14,inset 0 0 0 .5px #ffffff38}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#0d2a2b;color:var(--fg);font:17px/1.4 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+/* The blurred "contact poster" behind the glass. It warms up while Lisa speaks. */
+#bg,#bg::after{position:absolute;inset:0;background:radial-gradient(95vmax 60vmax at 12% 4%,#2f9a8c 0,transparent 62%),radial-gradient(80vmax 60vmax at 108% 34%,#3f6fae 0,transparent 60%),radial-gradient(90vmax 60vmax at 40% 108%,#1f7a55 0,transparent 62%),#0d2a2b}
+#bg::after{content:"";background:radial-gradient(70vmax 46vmax at 50% 24%,#e08a4a 0,transparent 66%),radial-gradient(70vmax 50vmax at 90% 92%,#a8527f 0,transparent 60%);opacity:0;transition:opacity .7s}
+#bg:has(~main #face.speaking)::after{opacity:.75}
+main{position:relative;height:100%;max-width:430px;margin:0 auto;padding:calc(34px + env(safe-area-inset-top)) 24px calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{text-align:center}#status{margin:0;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums;min-height:24px;text-wrap:balance}
+h1{font-size:44px;line-height:1.1;font-weight:600;letter-spacing:-.02em;margin:2px 0 0}
+.glass,#face{background:linear-gradient(155deg,#ffffff42,#ffffff17 55%,#ffffff24);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);box-shadow:var(--rim),0 10px 30px #0000002e}
+#face{width:148px;height:148px;margin:34px auto 0;border-radius:50%;display:grid;place-items:center;font-size:62px;font-weight:500;outline:0 solid transparent;transition:outline .25s}
+.live #face{width:76px;height:76px;font-size:32px;margin-top:16px}.live.nocap #face{width:148px;height:148px;font-size:62px;margin-top:34px}
+#face.hearing{outline:4px solid var(--go);outline-offset:5px}#face.thinking{outline:4px solid #ffffff70;outline-offset:5px}#face.speaking{outline:4px solid var(--warm);outline-offset:5px}
+#hint{text-align:center;color:var(--dim);margin:28px auto 0;max-width:29ch;text-wrap:balance}
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:16px -6px 20px;padding:20px 6px 4px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 28px);mask:linear-gradient(transparent,#000 28px)}
+#log::-webkit-scrollbar{display:none}#log>:first-child{margin-top:auto}.nocap #log{visibility:hidden}
+.say{font-size:20px;line-height:1.32;font-weight:500;letter-spacing:-.01em;padding:0 4px;text-wrap:pretty}
+.tool{border-radius:22px;padding:13px 16px;font-size:16px}.tool b{display:block;font-weight:600}.tool.ok b{color:#8df0a8}.tool.bad b{color:#ffc0ba}
+.tool code{display:block;font:13px/1.45 ui-monospace,Menlo,monospace;color:var(--dim);overflow-wrap:anywhere;margin:3px 0 5px}
+.keys{display:flex;justify-content:center;gap:30px;margin-top:auto}.live .keys{margin-top:0}
+.key{display:flex;flex-direction:column;align-items:center;gap:8px;width:78px;padding:0;background:none;border:0;color:var(--fg);font:500 14px/1.2 -apple-system,system-ui,sans-serif;cursor:pointer}
+.key i{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;transition:transform .15s,background .2s}.key:active i{transform:scale(.93)}.key svg{width:33px;height:33px;fill:currentColor}
+#call i{background:linear-gradient(155deg,#5fe681,var(--go))}#end i{background:linear-gradient(155deg,#ff6a61,var(--end))}#end svg{transform:rotate(135deg)}
+.key[aria-pressed=true] i{background:#fff;color:#123}
+#setup{align-self:center;margin-top:26px;border:0;color:var(--fg);font:500 16px/1 -apple-system,system-ui,sans-serif;padding:14px 22px;border-radius:99px;cursor:pointer}
+dialog{position:fixed;inset:calc(20px + env(safe-area-inset-top)) 14px auto;width:auto;max-width:400px;margin:0 auto;border:0;border-radius:34px;padding:22px;color:var(--fg)}dialog::backdrop{background:#0006}
+dialog h2{font-size:20px;margin:0 0 6px;text-align:center}label{display:block;margin-top:14px;font-size:14px;color:var(--dim)}
+input{width:100%;margin-top:6px;padding:14px 16px;border-radius:16px;border:0;background:#0000003d;color:var(--fg);font:16px/1.3 -apple-system,system-ui,sans-serif;-webkit-user-select:text;user-select:text}input::placeholder{color:#ffffff80}
+#done{width:100%;margin-top:20px;padding:15px;border:0;border-radius:99px;background:#fff;color:#123;font:600 17px/1 -apple-system,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+@media(max-height:640px){main{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}h1{font-size:36px}#face{width:104px;height:104px;margin-top:18px}.live #face{display:none}.live.nocap #face{display:grid;width:104px;height:104px}#hint{margin-top:18px}.key,.key i{width:68px}.key i{height:68px}}
+@media(prefers-reduced-transparency:reduce){.glass,#face{background:#24504c;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){*,::after{transition:none!important}}
+</style></head><body><div id="bg" aria-hidden="true"></div><main id="app">
+<header><p id="status" role="status">Maple Lane Dental</p><h1>Lisa</h1></header>
 <div id="face" aria-hidden="true">L</div>
 <p id="hint">Ask about prices or opening hours, or book a visit. This is a demo with a made-up dental office.</p>
 <div id="log" aria-live="polite" hidden></div>
 <div class="keys">
-<button class="key" id="mute" aria-pressed="false" hidden><i><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5.5-3a5.5 5.5 0 0 1-11 0H5a7 7 0 0 0 6.2 6.95V22h1.6v-3.05A7 7 0 0 0 19 12z"/></svg></i><span>Mute</span></button>
-<button class="key" id="call"><i><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>Call</span></button>
-<button class="key" id="end" hidden><i><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>End</span></button>
+<button class="key" id="mute" aria-pressed="false" hidden><i class="glass"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5.5-3a5.5 5.5 0 0 1-11 0H5a7 7 0 0 0 6.2 6.95V22h1.6v-3.05A7 7 0 0 0 19 12z"/></svg></i><span>Mute</span></button>
+<button class="key" id="call"><i class="glass"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>Call</span></button>
+<button class="key" id="end" hidden><i class="glass"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>End</span></button>
+<button class="key" id="cap" aria-pressed="true" hidden><i class="glass"><svg viewBox="0 0 24 24"><path d="M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.2L8 22v-4H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm1.5 4.2v1.6h11V8.2zm0 4v1.6h7v-1.6z" fill-rule="evenodd"/></svg></i><span>Captions</span></button>
 </div>
-<details id="setup"><summary>Connection</summary>
-<label>Lisa's address<input id="addr" placeholder="wss://your-device.ts.net/phone" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<label>Passcode<input id="code" type="password" autocomplete="off"></label></details>
-</main><script>
+<button id="setup" class="glass">Connection</button>
+</main>
+<dialog id="sheet" class="glass" aria-labelledby="st"><h2 id="st">Connection</h2>
+<label>Lisa's address<input id="addr" placeholder="wss://your-device.ts.net/phone" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label>Passcode<input id="code" type="password" autocomplete="off"></label>
+<button id="done" autofocus>Done</button></dialog>
+<script>
 const $=id=>document.getElementById(id);
 // Links may carry ?url=...&passcode=... or #url=...&passcode=... Prefer "#": browsers never send that part to the web server.
 const tidy=a=>{a=a.trim().replace(/^https:/i,"wss:").replace(/^http:/i,"ws:");if(a&&!/^wss?:/i.test(a))a="wss://"+a;return a.replace(/^(wss?:\/\/[^\/]+)\/?$/i,"$1/phone")};
@@ -52,7 +68,8 @@ function setup(){const q=new URLSearchParams(location.search),h=new URLSearchPar
  $("addr").value=localStorage.lisaAddr||"";$("code").value=localStorage.lisaCode||""}
 setup();addEventListener("hashchange",setup);
 $("addr").onchange=()=>localStorage.lisaAddr=$("addr").value=tidy($("addr").value);$("code").onchange=()=>localStorage.lisaCode=$("code").value.trim();
-if(!$("addr").value)$("setup").open=true;
+const sheet=$("sheet");$("setup").onclick=()=>sheet.showModal();$("done").onclick=()=>sheet.close();
+addEventListener("gesturestart",e=>e.preventDefault());   // no accidental zoom mid-call in Safari
 const enc=s=>{let g=s<0?128:0;s=Math.min(32635,Math.abs(s))+132;let e=7;for(let m=0x4000;e>0&&!(s&m);m>>=1)e--;return~(g|e<<4|s>>e+3&15)&255};
 const DEC=Float32Array.from({length:256},(_,i)=>{i=~i&255;const e=i>>4&7,v=((i&15)<<3)+132<<e;return(i&128?132-v:v-132)/32768});
 // One audio worker: microphone to 8 kHz frames of 20 ms, and an 8 kHz play queue with Twilio-style marks.
@@ -69,8 +86,8 @@ function ringing(){const o=[440,480].map(f=>{const x=ctx.createOscillator();x.fr
 function face(s){$("face").className=s}
 function scroll(){const l=$("log");l.scrollTop=l.scrollHeight}
 const LABEL={get_office_info:["Looking up office information","Looked up office information"],get_price:["Looking up a price","Looked up a price"],check_availability:["Checking the calendar","Checked the calendar"],book_appointment:["Booking the appointment","Booked the appointment"],find_appointments:["Finding appointments","Looked up appointments"],cancel_appointment:["Cancelling the appointment","Cancelled the appointment"]};
-function tool(e,done){let d=cards[e.call_id];if(!d){d=cards[e.call_id]=document.createElement("div");d.className="tool";const b=document.createElement("b");b.textContent=(LABEL[e.name]||[e.name])[0]+"…";d.append(b);$("log").append(d);bubble=null}
- if(done){const L=LABEL[e.name]||[e.name,e.name],none=/^There is no/.test(e.result),no=!e.ok||/^Nothing (is|was)/.test(e.result);d.className="tool "+(e.ok?"ok":"bad");d.firstChild.textContent=no?L[0]+": not done":none?"Looked for appointments: none found":L[1];
+function tool(e,done){let d=cards[e.call_id];if(!d){d=cards[e.call_id]=document.createElement("div");d.className="tool glass";const b=document.createElement("b");b.textContent=(LABEL[e.name]||[e.name])[0]+"…";d.append(b);$("log").append(d);bubble=null}
+ if(done){const L=LABEL[e.name]||[e.name,e.name],none=/^There is no/.test(e.result),no=!e.ok||/^Nothing (is|was)/.test(e.result);d.className="tool glass "+(e.ok?"ok":"bad");d.firstChild.textContent=no?L[0]+": not done":none?"Looked for appointments: none found":L[1];
   const c=document.createElement("code"),p=document.createElement("span");c.textContent=Object.entries(e.args).map(([k,v])=>k+": "+v).join(", ");p.textContent=e.result;d.append(c,p)}scroll()}
 function on(e){if(e.event==="media"){const r=atob(e.media.payload),f=new Float32Array(r.length);for(let i=0;i<r.length;i++)f[i]=DEC[r.charCodeAt(i)];line.port.postMessage({pcm:f})}
  else if(e.event==="mark")line.port.postMessage({mark:e.mark.name});
@@ -81,8 +98,8 @@ function on(e){if(e.event==="media"){const r=atob(e.media.payload),f=new Float32
   else if(e.type==="done"){bubble=null;if(!talking)face("")}
   else if(e.type==="tool.started")tool(e);else if(e.type==="tool.finished")tool(e,true)}}
 async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim(),code=$("code").value.trim();
- if(!/^(wss:\/\/|ws:\/\/localhost[:/])/.test(addr)){$("setup").open=true;$("status").textContent="Add Lisa's address first";return}
- phase="dialing";muted=false;$("mute").setAttribute("aria-pressed",false);$("log").textContent="";bubble=null;cards={};$("app").classList.add("live");for(const[i,x]of[["hint",1],["setup",1],["call",1],["log",0],["mute",0],["end",0]])$(i).hidden=!!x;$("status").textContent="Calling…";
+ if(!/^(wss:\/\/|ws:\/\/localhost[:/])/.test(addr)){sheet.showModal();$("status").textContent="Add Lisa's address first";return}
+ phase="dialing";muted=false;$("mute").setAttribute("aria-pressed",false);$("log").textContent="";bubble=null;cards={};$("app").classList.add("live");for(const[i,x]of[["hint",1],["setup",1],["call",1],["log",0],["mute",0],["end",0],["cap",0]])$(i).hidden=!!x;$("status").textContent="Calling…";
  try{ctx=new AudioContext();const up=ctx.resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});await Promise.race([up,new Promise((_,no)=>setTimeout(()=>no(Error("no sound output found")),5000))]);if(phase!=="dialing")return hang();
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worker],{type:"text/javascript"})))}
  catch(e){return hang(e.name==="NotAllowedError"?"Microphone is blocked. Allow it and call again.":"Could not start audio: "+e.message)}
@@ -100,6 +117,6 @@ async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim()
  ws.onclose=e=>hang(({4401:"Passcode not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks."))}
 function hang(why="Call ended"){if(phase==="idle"&&!ctx&&!ws)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
  stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release();lock=null;talking=false;face("");$("status").textContent=why;
- $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=true;if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
-$("call").onclick=call;$("end").onclick=()=>hang();$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted)};
+ $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=$("cap").hidden=true;$("app").classList.remove("nocap");$("cap").setAttribute("aria-pressed",true);if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
+$("call").onclick=call;$("cap").onclick=()=>{const off=$("app").classList.toggle("nocap");$("cap").setAttribute("aria-pressed",!off);scroll()};$("end").onclick=()=>hang();$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted)};
 </script></body></html>
