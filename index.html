@@ -89,10 +89,10 @@ async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim()
   else if(m.mark)put({event:"mark",streamSid:sid,mark:{name:m.mark}});else{talking=m.playing;if(talking)face("speaking");else if($("face").className==="speaking")face("")}};
  sid="WEB"+crypto.randomUUID().replaceAll("-","");
  try{ws=new WebSocket(addr)}catch{return hang("That address is not valid")}
- const mine=ws;setTimeout(()=>{if(phase==="dialing"&&ws===mine)hang("Can't reach Lisa. Is Tailscale on?")},15000);
+ const mine=ws;setTimeout(()=>{if(phase==="dialing"&&ws===mine)hang("Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks.")},15000);
  ws.onopen=()=>{put({event:"connected",protocol:"Call",version:"1.0.0"});put({event:"start",sequenceNumber:"1",streamSid:sid,start:{streamSid:sid,callSid:sid,tracks:["inbound"],customParameters:{code,ui:"1"},mediaFormat:{encoding:"audio/x-mulaw",sampleRate:8000,channels:1}}})};
  ws.onmessage=m=>on(JSON.parse(m.data));
- ws.onclose=e=>hang(({4401:"Access code not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Is Tailscale on?"))}
+ ws.onclose=e=>hang(({4401:"Access code not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Check that Tailscale is on, and allow local network access if your browser asks."))}
 function hang(why="Call ended"){if(phase==="idle"&&!ctx&&!ws)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
  stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release();lock=null;talking=false;face("");$("status").textContent=why;
  $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=true;if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
