@@ -78,7 +78,7 @@ function on(e){if(e.event==="media"){const r=atob(e.media.payload),f=new Float32
 async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim(),code=$("code").value.trim();
  if(!/^(wss:\/\/|ws:\/\/localhost[:/])/.test(addr)){$("setup").open=true;$("status").textContent="Add Lisa's address first";return}
  phase="dialing";muted=false;$("mute").setAttribute("aria-pressed",false);$("log").textContent="";bubble=null;cards={};$("app").classList.add("live");for(const[i,x]of[["hint",1],["setup",1],["call",1],["log",0],["mute",0],["end",0]])$(i).hidden=!!x;$("status").textContent="Calling…";
- try{ctx=new AudioContext();const up=ctx.resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});await up;if(phase!=="dialing")return hang();
+ try{ctx=new AudioContext();const up=ctx.resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});await Promise.race([up,new Promise((_,no)=>setTimeout(()=>no(Error("no sound output found")),5000))]);if(phase!=="dialing")return hang();
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worker],{type:"text/javascript"})))}
  catch(e){return hang(e.name==="NotAllowedError"?"Microphone is blocked. Allow it and call again.":"Could not start audio: "+e.message)}
  if(phase!=="dialing")return hang();
@@ -89,10 +89,11 @@ async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim()
   else if(m.mark)put({event:"mark",streamSid:sid,mark:{name:m.mark}});else{talking=m.playing;if(talking)face("speaking");else if($("face").className==="speaking")face("")}};
  sid="WEB"+crypto.randomUUID().replaceAll("-","");
  try{ws=new WebSocket(addr)}catch{return hang("That address is not valid")}
+ const mine=ws;setTimeout(()=>{if(phase==="dialing"&&ws===mine)hang("Can't reach Lisa. Is Tailscale on?")},15000);
  ws.onopen=()=>{put({event:"connected",protocol:"Call",version:"1.0.0"});put({event:"start",sequenceNumber:"1",streamSid:sid,start:{streamSid:sid,callSid:sid,tracks:["inbound"],customParameters:{code,ui:"1"},mediaFormat:{encoding:"audio/x-mulaw",sampleRate:8000,channels:1}}})};
  ws.onmessage=m=>on(JSON.parse(m.data));
  ws.onclose=e=>hang(({4401:"Access code not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Is Tailscale on?"))}
-function hang(why="Call ended"){if(phase==="idle"&&!ctx)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
+function hang(why="Call ended"){if(phase==="idle"&&!ctx&&!ws)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
  stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release();lock=null;talking=false;face("");$("status").textContent=why;
  $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=true;if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
 $("call").onclick=call;$("end").onclick=()=>hang();$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted)};
