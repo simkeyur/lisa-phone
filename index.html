@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src wss: ws://localhost:*; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#14231f"><title>Call Lisa</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%232f9e62'/></svg>">
+<style>
+:root{color-scheme:dark;--bg:#14231f;--fg:#f1f5ef;--dim:#a5b8ae;--card:#1f332d;--line:#34504680;--go:#2f9e62;--end:#d8483e;--warm:#e6a45c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{height:100dvh;max-width:430px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{text-align:center}h1{font-size:34px;font-weight:500;margin:0;letter-spacing:-.01em}
+#status{font-size:17px;color:var(--dim);margin:4px 0 0;font-variant-numeric:tabular-nums;min-height:25px}
+#face{width:112px;height:112px;margin:26px auto 0;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:44px;font-weight:500;box-shadow:0 0 0 0 var(--go);transition:box-shadow .25s}
+.live #face{width:64px;height:64px;font-size:26px;margin-top:14px}
+#face.hearing{box-shadow:0 0 0 5px var(--go)}#face.thinking{box-shadow:0 0 0 5px var(--dim)}#face.speaking{box-shadow:0 0 0 5px var(--warm)}
+#hint{text-align:center;color:var(--dim);margin:26px auto 0;max-width:30ch}
+#log{flex:1;overflow-y:auto;margin:18px 0;display:flex;flex-direction:column;gap:10px;min-height:0}
+#log>:first-child{margin-top:auto}
+.say{padding:10px 14px;border-radius:16px;background:var(--card);align-self:flex-start;max-width:92%}
+.tool{border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}.tool b{font-weight:600;color:var(--warm)}.tool.ok b{color:#6fd39b}.tool.bad b{color:#ff9d94}
+.tool code{display:block;font:13px/1.45 ui-monospace,monospace;color:var(--dim);overflow-wrap:anywhere;margin:3px 0}
+.keys{display:flex;justify-content:center;gap:56px;margin-top:auto}.live .keys{margin-top:0}
+.key{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--fg);font:inherit;font-size:14px;cursor:pointer;padding:0}
+.key i{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--card)}.key svg{width:30px;height:30px;fill:currentColor}
+#call i{background:var(--go)}#end i{background:var(--end)}#end svg{transform:rotate(135deg)}#mute[aria-pressed=true] i{background:var(--fg);color:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+details{margin-top:24px;color:var(--dim);font-size:15px}summary{cursor:pointer;text-align:center;padding:8px}
+label{display:block;margin-top:10px}input{width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main id="app">
+<header><h1>Lisa</h1><p id="status" role="status">Maple Lane Dental</p></header>
+<div id="face" aria-hidden="true">L</div>
+<p id="hint">Ask about prices or opening hours, or book a visit. This is a demo with a made-up dental office.</p>
+<div id="log" aria-live="polite" hidden></div>
+<div class="keys">
+<button class="key" id="mute" aria-pressed="false" hidden><i><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5.5-3a5.5 5.5 0 0 1-11 0H5a7 7 0 0 0 6.2 6.95V22h1.6v-3.05A7 7 0 0 0 19 12z"/></svg></i><span>Mute</span></button>
+<button class="key" id="call"><i><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>Call</span></button>
+<button class="key" id="end" hidden><i><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></i><span>End</span></button>
+</div>
+<details id="setup"><summary>Connection</summary>
+<label>Lisa's address<input id="addr" placeholder="wss://your-device.ts.net/phone" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label>Access code<input id="code" type="password" autocomplete="off"></label></details>
+</main><script>
+const $=id=>document.getElementById(id);
+// The setup link carries the address and code after "#", which browsers never send to the web server.
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get("a")){localStorage.lisaAddr=h.get("a");localStorage.lisaCode=h.get("c")||"";history.replaceState(null,"",location.pathname)}
+$("addr").value=localStorage.lisaAddr||"";$("code").value=localStorage.lisaCode||"";
+$("addr").onchange=()=>localStorage.lisaAddr=$("addr").value.trim();$("code").onchange=()=>localStorage.lisaCode=$("code").value.trim();
+if(!$("addr").value)$("setup").open=true;
+const enc=s=>{let g=s<0?128:0;s=Math.min(32635,Math.abs(s))+132;let e=7;for(let m=0x4000;e>0&&!(s&m);m>>=1)e--;return~(g|e<<4|s>>e+3&15)&255};
+const DEC=Float32Array.from({length:256},(_,i)=>{i=~i&255;const e=i>>4&7,v=((i&15)<<3)+132<<e;return(i&128?132-v:v-132)/32768});
+// One audio worker: microphone to 8 kHz frames of 20 ms, and an 8 kHz play queue with Twilio-style marks.
+const worker=`registerProcessor("line",class extends AudioWorkletProcessor{constructor(){super();this.r=8000/sampleRate;this.f=new Float32Array(160);this.n=0;this.p=0;this.l=0;this.q=[];this.i=0;this.a=0;this.b=0;this.t=1;this.on=false;
+this.port.onmessage=m=>{const d=m.data;if(d==="clear"){for(const x of this.q)if(x.mark)this.port.postMessage({mark:x.mark});this.q=[];this.i=0;this.a=this.b=0;this.quiet()}else this.q.push(d)}}
+quiet(){if(this.on){this.on=false;this.port.postMessage({playing:false})}}
+next(){while(this.q.length){const x=this.q[0];if(x.mark){this.port.postMessage({mark:x.mark});this.q.shift();continue}if(this.i<x.pcm.length){if(!this.on){this.on=true;this.port.postMessage({playing:true})}return x.pcm[this.i++]}this.q.shift();this.i=0}this.quiet();return 0}
+process(i,o){const c=i[0][0],w=o[0][0];if(c)for(const v of c){this.p+=this.r;if(this.p>=1){this.p-=1;const k=this.p/this.r;this.f[this.n++]=v*(1-k)+this.l*k;if(this.n===160){this.port.postMessage({pcm:this.f.slice()});this.n=0}}this.l=v}
+for(let j=0;j<w.length;j++){this.t+=this.r;while(this.t>=1){this.t-=1;this.a=this.b;this.b=this.next()}w[j]=this.a+(this.b-this.a)*this.t}return true}})`;
+let ws,ctx,stream,line,ring,lock,timer,muted=false,talking=false,t0=0,sid="",bubble=null,cards={},phase="idle";
+const put=x=>ws?.readyState===1&&ws.send(JSON.stringify(x));
+const low=()=>{const a=ctx.createBiquadFilter(),b=ctx.createBiquadFilter();a.type=b.type="lowpass";a.frequency.value=b.frequency.value=3500;a.Q.value=-5.3;b.Q.value=2.3;a.connect(b);return[a,b]};
+function ringing(){const o=[440,480].map(f=>{const x=ctx.createOscillator();x.frequency.value=f;return x}),g=ctx.createGain();g.gain.value=0;const t=ctx.currentTime;for(let i=0;i<8;i++){g.gain.setValueAtTime(.05,t+i*4);g.gain.setValueAtTime(0,t+i*4+1.6)}o.forEach(x=>{x.connect(g);x.start()});g.connect(ctx.destination);return()=>{o.forEach(x=>x.stop());g.disconnect()}}
+function face(s){$("face").className=s}
+function scroll(){const l=$("log");l.scrollTop=l.scrollHeight}
+const LABEL={get_office_info:["Looking up office information","Looked up office information"],get_price:["Looking up a price","Looked up a price"],check_availability:["Checking the calendar","Checked the calendar"],book_appointment:["Booking the appointment","Booked the appointment"],find_appointments:["Finding appointments","Looked up appointments"],cancel_appointment:["Cancelling the appointment","Cancelled the appointment"]};
+function tool(e,done){let d=cards[e.call_id];if(!d){d=cards[e.call_id]=document.createElement("div");d.className="tool";const b=document.createElement("b");b.textContent=(LABEL[e.name]||[e.name])[0]+"…";d.append(b);$("log").append(d);bubble=null}
+ if(done){const L=LABEL[e.name]||[e.name,e.name],none=/^There is no/.test(e.result),no=!e.ok||/^Nothing (is|was)/.test(e.result);d.className="tool "+(e.ok?"ok":"bad");d.firstChild.textContent=no?L[0]+": not done":none?"Looked for appointments: none found":L[1];
+  const c=document.createElement("code"),p=document.createElement("span");c.textContent=Object.entries(e.args).map(([k,v])=>k+": "+v).join(", ");p.textContent=e.result;d.append(c,p)}scroll()}
+function on(e){if(e.event==="media"){const r=atob(e.media.payload),f=new Float32Array(r.length);for(let i=0;i<r.length;i++)f[i]=DEC[r.charCodeAt(i)];line.port.postMessage({pcm:f})}
+ else if(e.event==="mark")line.port.postMessage({mark:e.mark.name});
+ else if(e.event==="clear")line.port.postMessage("clear");
+ else if(e.event==="lisa"){if(e.type==="answered"){phase="live";ring?.();ring=null;t0=Date.now();const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$("status").textContent=String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};tick();timer=setInterval(tick,1000)}
+  else if(e.type==="state")face(e.state);
+  else if(e.type==="text"){if(!bubble){bubble=document.createElement("div");bubble.className="say";$("log").append(bubble)}bubble.textContent+=e.text;scroll()}
+  else if(e.type==="done"){bubble=null;if(!talking)face("")}
+  else if(e.type==="tool.started")tool(e);else if(e.type==="tool.finished")tool(e,true)}}
+async function call(){if(phase!=="idle")return;const addr=$("addr").value.trim(),code=$("code").value.trim();
+ if(!/^(wss:\/\/|ws:\/\/localhost[:/])/.test(addr)){$("setup").open=true;$("status").textContent="Add Lisa's address first";return}
+ phase="dialing";muted=false;$("mute").setAttribute("aria-pressed",false);$("log").textContent="";bubble=null;cards={};$("app").classList.add("live");for(const[i,x]of[["hint",1],["setup",1],["call",1],["log",0],["mute",0],["end",0]])$(i).hidden=!!x;$("status").textContent="Calling…";
+ try{ctx=new AudioContext();const up=ctx.resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});await up;if(phase!=="dialing")return hang();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worker],{type:"text/javascript"})))}
+ catch(e){return hang(e.name==="NotAllowedError"?"Microphone is blocked. Allow it and call again.":"Could not start audio: "+e.message)}
+ if(phase!=="dialing")return hang();
+ line=new AudioWorkletNode(ctx,"line",{channelCount:1,channelCountMode:"explicit",outputChannelCount:[1]});
+ const[a,b]=low(),[c,d]=low();ctx.createMediaStreamSource(stream).connect(a);b.connect(line);line.connect(c);d.connect(ctx.destination);ring=ringing();
+ navigator.wakeLock?.request("screen").then(l=>phase==="idle"?l.release():lock=l).catch(()=>{});
+ line.port.onmessage=({data:m})=>{if(m.pcm){if(phase!=="live")return;let s="";for(const v of m.pcm)s+=String.fromCharCode(enc(muted?0:Math.max(-1,Math.min(1,v))*32767));put({event:"media",streamSid:sid,media:{track:"inbound",payload:btoa(s)}})}
+  else if(m.mark)put({event:"mark",streamSid:sid,mark:{name:m.mark}});else{talking=m.playing;if(talking)face("speaking");else if($("face").className==="speaking")face("")}};
+ sid="WEB"+crypto.randomUUID().replaceAll("-","");
+ try{ws=new WebSocket(addr)}catch{return hang("That address is not valid")}
+ ws.onopen=()=>{put({event:"connected",protocol:"Call",version:"1.0.0"});put({event:"start",sequenceNumber:"1",streamSid:sid,start:{streamSid:sid,callSid:sid,tracks:["inbound"],customParameters:{code,ui:"1"},mediaFormat:{encoding:"audio/x-mulaw",sampleRate:8000,channels:1}}})};
+ ws.onmessage=m=>on(JSON.parse(m.data));
+ ws.onclose=e=>hang(({4401:"Access code not accepted",4429:"Busy. Lisa is on another call.",4408:"Call time limit reached"})[e.code]||(phase==="live"?"Call dropped":"Can't reach Lisa. Is Tailscale on?"))}
+function hang(why="Call ended"){if(phase==="idle"&&!ctx)return;phase="idle";clearInterval(timer);ring?.();ring=null;if(ws){ws.onclose=ws.onmessage=null;put({event:"stop",streamSid:sid});ws.close();ws=null}
+ stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release();lock=null;talking=false;face("");$("status").textContent=why;
+ $("call").hidden=$("setup").hidden=false;$("mute").hidden=$("end").hidden=true;if(!$("log").childElementCount){$("app").classList.remove("live");$("hint").hidden=false;$("log").hidden=true}}
+$("call").onclick=call;$("end").onclick=()=>hang();$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted)};
+</script></body></html>
